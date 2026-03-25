@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/componentbox.tsx","./src/components/controlpanel.tsx","./src/components/pin.tsx","./src/components/wirelayer.tsx","./src/components/woodboardpage.tsx","./src/logic/simulate.ts","./src/store/usecircuitstore.ts"],"version":"5.9.3"}
