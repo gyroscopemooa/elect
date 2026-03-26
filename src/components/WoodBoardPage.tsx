@@ -38,14 +38,19 @@ const FRAME_WIDTH = BOARD_PX_WIDTH + 180
 const FRAME_HEIGHT = BOARD_PX_HEIGHT + 120
 const BOARD_OFFSET_X = 40
 const BOARD_OFFSET_Y = 30
+const DIMENSION_LINE_COLOR = '#0f172a'
+const DIMENSION_LABEL_BG = '#0f172a'
+const DIMENSION_LABEL_COLOR = '#f8fafc'
+const VERTICAL_DIM_SEGMENTS = [50, 95, 130, 95, 50] as const
+const VERTICAL_DIM_OFFSET = 60
 
 const REAL_SIZE = {
   TERMINAL: { width: 150, height: 30 },
   EOCR: { width: 60, height: 60 },
   MC: { width: 65, height: 65 },
   RELAY: { width: 45, height: 45 },
-  MCCB: { width: 60, height: 85 },
-  FUSE: { width: 25, height: 55 },
+  MCCB: { width: 60, height: 60 },
+  FUSE: { width: 25, height: 40 },
 } as const
 
 const SMALL_PART_SIZE: Record<PartKind, { width: number; height: number }> = {
@@ -98,7 +103,7 @@ function getPartSize(kind: PartKind, label: string) {
 }
 
 const ROW_GAP = {
-  row1: 25,
+  row1: 6,
   row2: 20,
 } as const
 
@@ -123,10 +128,12 @@ function layoutRowTight(items: Array<Pick<PlacedPart, 'kind' | 'label'>>, yMm: n
 
 const ROW_Y = {
   topTerminal: 60,
-  row1: 140,
+  row1: 120,
   row2: 250,
   bottomTerminal: 340,
 } as const
+const TOP_TERMINAL_RAISE = 20
+const BOTTOM_TERMINAL_DROP = 10
 
 function terminalPair(label: string, yMm: number) {
   const width = REAL_SIZE.TERMINAL.width
@@ -143,7 +150,7 @@ function terminalPair(label: string, yMm: number) {
 }
 
 const aGradePreset: Omit<PlacedPart, 'id'>[] = [
-  ...terminalPair('TB5', ROW_Y.topTerminal),
+  ...terminalPair('TB5', ROW_Y.topTerminal - TOP_TERMINAL_RAISE),
   ...(() => {
     const row = layoutRowTight(
       [
@@ -180,7 +187,7 @@ const aGradePreset: Omit<PlacedPart, 'id'>[] = [
       return part
     })
   })(),
-  ...terminalPair('TB6', ROW_Y.bottomTerminal),
+  ...terminalPair('TB6', ROW_Y.bottomTerminal + BOTTOM_TERMINAL_DROP),
 ]
 
 function mmToPx(value: number) {
@@ -629,30 +636,115 @@ function WoodBoardPage({ onBack }: WoodBoardPageProps) {
             )
           })}
         </div>
+        {(() => {
+          const segments = []
+          let cursor = BOARD_OFFSET_Y
+          for (const lengthMm of VERTICAL_DIM_SEGMENTS) {
+            const start = cursor
+            const end = cursor + mmToPx(lengthMm)
+            segments.push({ label: lengthMm, start, end, center: (start + end) / 2 })
+            cursor = end
+          }
+          return (
+            <div aria-hidden="true">
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X, top: BOARD_OFFSET_Y - 30, width: BOARD_PX_WIDTH, height: 1, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X, top: BOARD_OFFSET_Y - 10, width: BOARD_PX_WIDTH, height: 1, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X - 2, top: BOARD_OFFSET_Y - 34, width: 4, height: 28, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X + BOARD_PX_WIDTH - 2, top: BOARD_OFFSET_Y - 34, width: 4, height: 28, background: DIMENSION_LINE_COLOR }} />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: BOARD_OFFSET_X + BOARD_PX_WIDTH / 2 - 48,
+                  top: BOARD_OFFSET_Y - 48,
+                  borderRadius: 999,
+                  background: DIMENSION_LABEL_BG,
+                  color: DIMENSION_LABEL_COLOR,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '4px 12px',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                }}
+              >
+                {BOARD_MM_WIDTH} mm
+              </div>
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X + BOARD_PX_WIDTH + 12, top: BOARD_OFFSET_Y, width: 1, height: BOARD_PX_HEIGHT, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X + BOARD_PX_WIDTH + 4, top: BOARD_OFFSET_Y - 2, width: 20, height: 1, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X + BOARD_PX_WIDTH + 4, top: BOARD_OFFSET_Y + BOARD_PX_HEIGHT - 1, width: 20, height: 1, background: DIMENSION_LINE_COLOR }} />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: BOARD_OFFSET_X + BOARD_PX_WIDTH + 28,
+                  top: BOARD_OFFSET_Y + BOARD_PX_HEIGHT / 2 - 40,
+                  borderRadius: 999,
+                  background: DIMENSION_LABEL_BG,
+                  color: DIMENSION_LABEL_COLOR,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '4px 12px',
+                  writingMode: 'vertical-rl',
+                  textOrientation: 'mixed',
+                  letterSpacing: '0.08em',
+                }}
+              >
+                {BOARD_MM_HEIGHT} mm
+              </div>
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X - VERTICAL_DIM_OFFSET, top: BOARD_OFFSET_Y, width: 1, height: BOARD_PX_HEIGHT, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X - VERTICAL_DIM_OFFSET - 8, top: BOARD_OFFSET_Y - 1, width: 8, height: 1, background: DIMENSION_LINE_COLOR }} />
+              <div style={{ position: 'absolute', left: BOARD_OFFSET_X - VERTICAL_DIM_OFFSET - 8, top: BOARD_OFFSET_Y + BOARD_PX_HEIGHT - 1, width: 8, height: 1, background: DIMENSION_LINE_COLOR }} />
+              {segments.map((segment, index) => (
+                <div key={`vertical-dim-${index}`}>
+                  <div style={{ position: 'absolute', left: BOARD_OFFSET_X - VERTICAL_DIM_OFFSET - 2, top: segment.start, width: 14, height: 1, background: DIMENSION_LINE_COLOR }} />
+                  <div style={{ position: 'absolute', left: BOARD_OFFSET_X - VERTICAL_DIM_OFFSET - 2, top: segment.end - 1, width: 14, height: 1, background: DIMENSION_LINE_COLOR }} />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: BOARD_OFFSET_X - VERTICAL_DIM_OFFSET - 48,
+                      top: segment.center - 8,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: DIMENSION_LINE_COLOR,
+                      letterSpacing: '0.08em',
+                    }}
+                  >
+                    {segment.label} mm
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        })()}
       </div>
 
       {isSettingsOpen && (
-        <div style={{ position: 'fixed', top: 90, right: 24, width: 320, borderRadius: 20, border: '1px solid #dbe4ee', background: '#fff', boxShadow: '0 24px 60px rgba(15,23,42,0.16)', padding: 18 }}>
+        <div style={{ position: 'fixed', top: 90, right: 24, width: 360, borderRadius: 20, border: '1px solid #dbe4ee', background: '#fff', boxShadow: '0 24px 60px rgba(15,23,42,0.16)', padding: 18 }}>
           <div style={{ fontSize: 12, textTransform: 'uppercase', color: '#64748b', letterSpacing: '0.12em' }}>Board Settings</div>
           <div style={{ marginTop: 8, fontSize: 22, fontWeight: 800, color: '#0f172a' }}>세팅하기</div>
-          <div style={{ marginTop: 14, color: '#334155', fontSize: 14, lineHeight: 1.7 }}>
-            1. 합판은 400 × 420mm
+          <div style={{ marginTop: 10, borderRadius: 18, border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 6px 20px rgba(15,23,42,0.12)' }}>
+            <img
+              src="/board-reference-dimensions.png"
+              alt="목재판자 배치 참고도"
+              style={{ display: 'block', width: '100%', height: 190, objectFit: 'cover' }}
+            />
+          </div>
+          <div style={{ marginTop: 12, color: '#334155', fontSize: 14, lineHeight: 1.7 }}>
+            1. 목판 크기 400 × 420mm
             <br />
-            2. 위치와 크기는 mm 좌표 기준
+            2. 배치도는 mm 좌표 기준으로 계획
             <br />
-            3. 화면에서 확대해서 표시
+            3. 위/아래 터미널 블록은 고정
           </div>
           <div style={{ marginTop: 14, borderRadius: 14, border: '1px solid #e2e8f0', background: '#f8fafc', padding: 14 }}>
             <div style={{ fontSize: 13, color: '#64748b' }}>배치 수</div>
             <div style={{ marginTop: 6, fontSize: 18, fontWeight: 800, color: '#0f172a' }}>총 {placedParts.length}개</div>
             <div style={{ marginTop: 8, fontSize: 13, color: '#334155' }}>선택된 부품: {selectedPart ?? '없음'}</div>
             <div style={{ marginTop: 8, fontSize: 13, color: '#334155' }}>
-              단자대: {terminalRenderMode === 'svg' ? 'SVG 버전' : '참고 이미지'}
+              터미널 렌더: {terminalRenderMode === 'svg' ? 'SVG' : '이미지'}
             </div>
           </div>
           <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-            <button type="button" onClick={() => setTerminalRenderMode('svg')} style={{ flex: 1, padding: '8px 10px', borderRadius: 10, background: terminalRenderMode === 'svg' ? '#fff7ed' : '#fff', border: terminalRenderMode === 'svg' ? '1px solid #f59e0b' : '1px solid #cbd5e1' }}>SVG 단자대</button>
-            <button type="button" onClick={() => setTerminalRenderMode('image')} style={{ flex: 1, padding: '8px 10px', borderRadius: 10, background: terminalRenderMode === 'image' ? '#fff7ed' : '#fff', border: terminalRenderMode === 'image' ? '1px solid #f59e0b' : '1px solid #cbd5e1' }}>이미지 단자대</button>
+            <button type="button" onClick={() => setTerminalRenderMode('svg')} style={{ flex: 1, padding: '8px 10px', borderRadius: 10, background: terminalRenderMode === 'svg' ? '#fff7ed' : '#fff', border: terminalRenderMode === 'svg' ? '1px solid #f59e0b' : '1px solid #cbd5e1' }}>SVG 터미널</button>
+            <button type="button" onClick={() => setTerminalRenderMode('image')} style={{ flex: 1, padding: '8px 10px', borderRadius: 10, background: terminalRenderMode === 'image' ? '#fff7ed' : '#fff', border: terminalRenderMode === 'image' ? '1px solid #f59e0b' : '1px solid #cbd5e1' }}>이미지 터미널</button>
           </div>
         </div>
       )}
